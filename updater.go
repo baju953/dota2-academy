@@ -83,6 +83,7 @@ func parseRelease(r release) (updateInfo, error) {
 	return updateInfo{}, errors.New("Wydanie nie zawiera " + assetName)
 }
 func latest() (updateInfo, error) {
+ if testMode(){return updateInfo{Message:"TEST: updater disabled"},nil}
 	c := &http.Client{Timeout: 12 * time.Second}
 	req, e := http.NewRequest("GET", "https://api.github.com/repos/"+repo+"/releases/latest", nil)
 	if e != nil {
@@ -169,6 +170,7 @@ func copySelf(src, dst string) error {
 	return ce
 }
 func installHandler(w http.ResponseWriter, r *http.Request, base string) {
+ if testMode(){fail(w,403,errors.New("TEST: updater disabled"));return}
 	if r.Method != "POST" || r.Header.Get("Origin") != base {
 		fail(w, 403, errors.New("Niedozwolone żądanie"))
 		return
@@ -277,7 +279,7 @@ func swap(target, staged, digest string) error {
 func updateError(target string, e error) {
 	message := fmt.Sprintf("%s | updater %s | %v", time.Now().Format(time.RFC3339), version, e)
 	_ = os.WriteFile(target+".update-error.txt", []byte(message), 0600)
-	if dir, err := os.UserConfigDir(); err == nil {
+	if dir, err := appConfigDir(); err == nil {
 		dir = filepath.Join(dir, "Dota2Academy")
 		if os.MkdirAll(dir, 0700) == nil {
 			_ = os.WriteFile(filepath.Join(dir, "update-error.txt"), []byte(message), 0600)
@@ -286,20 +288,22 @@ func updateError(target string, e error) {
 }
 func clearUpdateError(target string) {
 	_ = os.Remove(target+".update-error.txt")
-	if dir, err := os.UserConfigDir(); err == nil { _ = os.Remove(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
+	if dir, err := appConfigDir(); err == nil { _ = os.Remove(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
 }
 func updateStatus(w http.ResponseWriter, r *http.Request) {
+ if testMode(){if r.Method!="GET"{w.WriteHeader(405);return};jsonReply(w,200,map[string]string{"version":version,"error":"","mode":"test"});return}
 	if r.Method != "GET" { w.WriteHeader(405); return }
 	target, e := os.Executable()
 	if e != nil { fail(w,500,e); return }
 	b, _ := os.ReadFile(target+".update-error.txt")
 	if len(b)==0 {
-		if dir, err := os.UserConfigDir(); err==nil { b,_=os.ReadFile(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
+		if dir, err := appConfigDir(); err==nil { b,_=os.ReadFile(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
 	}
 	if len(b)>4096 { b=b[:4096] }
 	jsonReply(w,200,map[string]string{"version":version,"error":string(b)})
 }
 func applyUpdate(target, staged, digest string, parentPID int) {
+ if testMode(){return}
 	// Never terminate a process that could be using the app. Wait for the
 	// original instance to exit, then use bounded retries for other locks.
 	if parentPID > 0 {

@@ -144,7 +144,7 @@ func valveHandler(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, e)
 		return
 	}
-	dir, e := os.UserConfigDir()
+	dir, e := appConfigDir()
 	if e != nil {
 		fail(w, 500, e)
 		return
@@ -213,7 +213,7 @@ func valveHandler(w http.ResponseWriter, r *http.Request) {
 	jsonReply(w, 200, c)
 }
 func favoritesHandler(w http.ResponseWriter, r *http.Request, base string) {
-	dir, e := os.UserConfigDir()
+	dir, e := appConfigDir()
 	if e != nil {
 		fail(w, 500, e)
 		return

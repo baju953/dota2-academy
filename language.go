@@ -9,7 +9,7 @@ import (
 )
 
 func languageHandler(w http.ResponseWriter, r *http.Request, base string) {
-	dir, e := os.UserConfigDir()
+	dir, e := appConfigDir()
 	if e != nil {
 		fail(w, 500, e)
 		return

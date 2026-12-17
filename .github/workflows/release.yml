@@ -49,13 +49,13 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir candidate
-          go build -trimpath -ldflags '-s -w -H windowsgui' -o candidate/Dota2_Academy.exe .
+          go build -trimpath -ldflags '-s -w -H windowsgui' -o candidate/Dota2_Academy_TEST.exe .
       - name: Generate candidate manifest
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, re
           root = pathlib.Path('candidate')
-          exe = root / 'Dota2_Academy.exe'
+          exe = root / 'Dota2_Academy_TEST.exe'
           version = re.search(r'^const version = "([0-9]+\.[0-9]+\.[0-9]+)"$', pathlib.Path('updater.go').read_text(), re.M).group(1)
           data = {"version": version, "commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"], "filename": exe.name, "size": exe.stat().st_size, "sha256": hashlib.sha256(exe.read_bytes()).hexdigest(), "status": "UNAPPROVED_CANDIDATE", "publication": "DISABLED"}
           (root / 'manifest.json').write_text(json.dumps(data, indent=2) + '\n')
