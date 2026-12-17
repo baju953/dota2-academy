@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 const repo = "baju953/dota2-academy"
 const assetName = "Dota2_Academy.exe"
 const maxAsset = 100 << 20

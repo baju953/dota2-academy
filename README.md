@@ -1,4 +1,4 @@
-# Dota 2 Academy Desktop Assistant — 0.4.0
+# Dota 2 Academy Desktop Assistant — 0.5.0
 
 Windows x64, niezależna aplikacja, bez integracji z grą. Trzy moduły: Draft & Item Advisor, Match Timers, Meta Tracker. Źródło statystyk: https://stratz.com/api (GraphQL). Token należy wygenerować samodzielnie i wkleić do aplikacji; nie należy go umieszczać w kodzie ani repozytorium. Program zapisuje token w folderze profilu użytkownika (`os.UserConfigDir()/Dota2Academy/stratz-token`), bez szyfrowania. W ustawieniach można go usunąć. Żądania HTTPS trafiają tylko do API STRATZ; token nie jest zwracany do UI ani publikowany. Cache w pamięci na 30 minut, ponowne pobieranie przy uruchomieniu, odświeżaniu, zmianie filtra i co 30 minut. Brak danych nie jest uzupełniany fikcyjnymi statystykami.
 
@@ -11,7 +11,7 @@ Timery: zachowano kolorowe ikony SVG i 9 automatycznych timerów, bez Neutral Ti
 
 `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w -H windowsgui' -o Dota2_Academy.exe .`
 
-Repozytorium publiczne `baju953/dota2-academy`, GitHub Releases. Workflow buduje wydanie po zmianie wersji lub ręcznym uruchomieniu. Wymaga uprawnień do zapisu kodu i workflow. Publikowany plik musi nazywać się `Dota2_Academy.exe`, z metadanymi SHA-256. Weryfikacja sumy kontrolnej i kopia poprzedniego pliku, bez podpisu cyfrowego. Nie publikować tokenów. Nie zastępować assetów istniejących wydań. W tej sesji nie udało się opublikować wydania ze względu na brak uprawnień. Testy wykonano na Linux i symulowanych odpowiedziach API, nie na Windows i nie na żywych statystykach STRATZ.
+Repozytorium publiczne `baju953/dota2-academy`, GitHub Releases. Workflow buduje wydanie po zmianie wersji lub ręcznym uruchomieniu. Wymaga uprawnień do zapisu kodu i workflow. Publikowany plik musi nazywać się `Dota2_Academy.exe`, z metadanymi SHA-256. Weryfikacja sumy kontrolnej i kopia poprzedniego pliku, bez podpisu cyfrowego. Nie publikować tokenów. Nie zastępować assetów istniejących wydań. Testy wykonano na Linux i symulowanych odpowiedziach API, nie na Windows i nie na żywych statystykach STRATZ.
 
 ## Portrety v0.3.1
 
@@ -22,3 +22,12 @@ Automatyczny cache 127 kluczy z listy aplikacji w katalogu użytkownika `Dota2Ac
 - Item Guide: 187 pozycji sklepowych (w tym komponenty), 12 kategorii, wyszukiwanie po nazwie i poradach PL/EN/RU. Opisy to ręcznie opracowane wskazówki edukacyjne, nie wyniki STRATZ; nie obejmują jeszcze neutralnych i nagród specjalnych. Mechaniki konsultowano z https://www.dota2.com/patches/7.42 oraz https://www.dota2.com/patches/7.42a, katalogiem https://oopsdota.com/en/items/ i opisami zmian. Dokładne wartości liczbowe w grze są rozstrzygające; katalog nie aktualizuje sam porad wraz z patchem. Ikony przedmiotów: oficjalny CDN Valve, fallback inicjały; rzeczywiste pobieranie nie było dostępne w środowisku testowym.
 - Odświeżono wszystkie widoki. Przełącznik PL/EN/RU w nagłówku, zapis języka w lokalnym profilu. Nazwy bohaterów i przedmiotów pozostają po angielsku. Część komunikatów technicznych API i zapowiedzi głosowych może nadal zawierać polski tekst.
 - Zachowano STRATZ, cache portretów, timery i aktualizator v0.3.1. Testy Go i Chromium na kontrolowanych odpowiedziach API; nie testowano połączeń z rzeczywistym STRATZ, CDN i aktualizacji Windows.
+
+## v0.5.0
+
+- Hero Guide uses Valve `herolist` / `herodata`, attribute and official role filters; the role index is loaded progressively. Item details and Neutral Item Guide use `itemlist` / `itemdata`. Local disk cache, six-hour TTL, dated offline fallback. No fake numeric data. Live feed must be tested on a network-enabled client.
+- Draft favorites are stored locally by stable hero key; ranking selects up to two favorites and two other eligible candidates without filling missing samples with guesses.
+- Counter Guide: twelve situational topics, not a statistical ranking. AI Coach placeholder. Interactive Map is a schematic proposal only, not a real map.
+- Three languages for new UI; official descriptions follow Valve locale. Existing STRATZ and timers preserved.
+
+- Neutral catalog includes a local snapshot of 48 artifact names from patch 7.42 as an offline fallback; official attributes and current tier assignments require the live feed. Curated tips cover a subset of artifacts. Map markers are illustrative and must not be used for gameplay.

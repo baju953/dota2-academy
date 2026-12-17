@@ -41,7 +41,7 @@ func TestDownloadAndSwap(t *testing.T) {
 	}
 }
 func TestRelease(t *testing.T) {
-	r := release{Tag: "v0.4.1", Assets: []asset{{Name: assetName, URL: "https://github.com/" + repo + "/releases/download/v0.4.1/" + assetName, Digest: "sha256:" + strings.Repeat("a", 64), Size: 100}}}
+	r := release{Tag: "v99.0.0", Assets: []asset{{Name: assetName, URL: "https://github.com/" + repo + "/releases/download/v99.0.0/" + assetName, Digest: "sha256:" + strings.Repeat("a", 64), Size: 100}}}
 	v, e := parseRelease(r)
 	if e != nil || !v.Available {
 		t.Fatal(v, e)

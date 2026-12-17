@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-//go:embed index.html portrait_keys.json
+//go:embed index.html portrait_keys.json knowledge.js
 var files embed.FS
 
 func main() {
@@ -37,6 +37,17 @@ func main() {
 		b, _ := files.ReadFile("index.html")
 		w.Write(b)
 	})
+	mux.HandleFunc("/knowledge.js", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			w.WriteHeader(405)
+			return
+		}
+		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+		b, _ := files.ReadFile("knowledge.js")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/valve", valveHandler)
+	mux.HandleFunc("/api/favorites", func(w http.ResponseWriter, r *http.Request) { favoritesHandler(w, r, base) })
 	portraits := newPortraitCache()
 	mux.HandleFunc("/portraits/", portraits.image)
 	mux.HandleFunc("/api/portraits", func(w http.ResponseWriter, r *http.Request) { portraits.status(w, r, base) })
