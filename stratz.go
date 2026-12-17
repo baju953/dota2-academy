@@ -87,8 +87,14 @@ func (s *statsClient) query(q string, vars map[string]any, force bool) (cachedSt
 	if e = json.NewDecoder(io.LimitReader(res.Body, 16<<20)).Decode(&out); e != nil {
 		return cachedStats{}, errors.New("Nieprawidłowa odpowiedź STRATZ.")
 	}
-	if len(out.Errors) > 0 || len(out.Data) == 0 || string(out.Data) == "null" {
-		return cachedStats{}, errors.New("STRATZ odrzucił zapytanie GraphQL. Możliwa zmiana schematu lub brak danych.")
+	if len(out.Errors) > 0 {
+		message := strings.ReplaceAll(out.Errors[0].Message, s.token, "[ukryto]")
+		message = strings.Join(strings.Fields(message), " ")
+		if len(message) > 320 { message = message[:320] }
+		return cachedStats{}, fmt.Errorf("STRATZ GraphQL: %s", message)
+	}
+	if len(out.Data) == 0 || string(out.Data) == "null" {
+		return cachedStats{}, errors.New("STRATZ zwrócił pustą odpowiedź GraphQL.")
 	}
 	v := cachedStats{out.Data, time.Now().UTC()}
 	if len(s.cache) > 500 {
@@ -186,6 +192,14 @@ func (s *statsClient) handler(w http.ResponseWriter, r *http.Request) {
 	}
 	hero, _ := strconv.Atoi(a.Get("hero"))
 	q, v, e := statsOperation(a.Get("kind"), pos, hero)
+	if e == nil && a.Get("week") != "" {
+		week, parseErr := strconv.ParseInt(a.Get("week"), 10, 64)
+		if a.Get("kind") != "matchup" || parseErr != nil || week < 0 || week > 9007199254740991 {
+			e = errors.New("Nieprawidłowy tydzień statystyk")
+		} else {
+			q = strings.Replace(q, "matchUp(heroId:$h,", "matchUp(heroId:$h,week:"+strconv.FormatInt(week,10)+",", 1)
+		}
+	}
 	if e != nil {
 		fail(w, 400, e)
 		return
