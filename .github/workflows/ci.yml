@@ -28,6 +28,7 @@ jobs:
       - run: go test -count=1 ./...
       - run: node --check knowledge.js
       - run: node scripts/knowledge_test.cjs
+      - run: python3 -m unittest discover -s scripts -p 'test_release_guard.py'
       - name: Verify Windows cross-build (no publication)
         env:
           GOOS: windows

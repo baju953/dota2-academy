@@ -1,0 +1,57 @@
+name: Recovery rehearsal (no publication)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recovery-check.yml']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Save and restore independent Git bundle within runner
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          git clone --mirror https://github.com/baju953/dota2-academy.git repository.git
+          git -C repository.git fsck --full
+          git -C repository.git show-ref | sort > evidence/refs.txt
+          git -C repository.git bundle create "$PWD/evidence/repository.bundle" --all
+          git -C repository.git bundle verify "$PWD/evidence/repository.bundle"
+          git clone --mirror "$PWD/evidence/repository.bundle" restored-mirror.git
+          git -C restored-mirror.git fsck --full
+          git -C restored-mirror.git show-ref | sort > restored-refs.txt
+          diff -u evidence/refs.txt restored-refs.txt
+          git clone "$PWD/evidence/repository.bundle" recovered
+          git -C recovered checkout --detach v0.5.6
+          test "$(git -C recovered rev-parse HEAD)" = 6c37b950f70a8d9acacd697a86f8aad0997fb6fe
+      - name: Test and compile recovered code
+        working-directory: recovered
+        run: |
+          set -euo pipefail
+          go test -count=1 ./...
+          node --check knowledge.js
+          node scripts/knowledge_test.cjs
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o ../RecoveryTest.exe .
+          sha256sum ../RecoveryTest.exe
+      - name: Record evidence
+        run: |
+          sha256sum evidence/repository.bundle > evidence/bundle.sha256
+          echo 'PASS: fresh public mirror -> full bundle -> restored refs and history -> checkout v0.5.6 -> tests -> Windows cross-build.' > evidence/REPORT.txt
+          echo 'Not a test of the user saved bundle or original published EXE.' >> evidence/REPORT.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recovery-evidence-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
