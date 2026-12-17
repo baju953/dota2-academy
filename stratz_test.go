@@ -60,3 +60,8 @@ func TestStatsErrors(t *testing.T) {
 		t.Fatal("arbitrary query accepted")
 	}
 }
+
+func TestRankedMatchupQuery(t *testing.T) {
+	q, v, e := statsOperation("matchup_ranked", 0, 1)
+	if e != nil || v["h"] != 1 || !strings.Contains(q, "bracketBasicIds:[HERALD_GUARDIAN,CRUSADER_ARCHON,LEGEND_ANCIENT,DIVINE_IMMORTAL]") { t.Fatal(q,v,e) }
+}

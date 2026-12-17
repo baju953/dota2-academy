@@ -43,3 +43,7 @@ Clean Valve tooltip formatting and show unavailable placeholders explicitly, pre
 ## v0.5.4
 
 Counter Guide: 26 situational topics, with separate core/support playbook and common mistake, in PL/EN/RU. Official neutral pool 7.42a is matched by names with tier field disambiguation; release builds embed dated official records and available Valve CDN icons, and block publication if English records are incomplete. PL/RU snapshots are best effort with live/fallback labeling. Fix tooltip substitutions and percentage detection; test JS and coverage in CI. Patch sources: https://www.dota2.com/patches/7.42 and https://www.dota2.com/patches/7.42a. STRATZ unchanged.
+
+## v0.5.6
+
+STRATZ: inspect nested pair records; support zero/missing week, Unix milliseconds and either hero order. Prefer the requested week, otherwise use one returned period and a corresponding historical baseline if available; clearly label approximate cross-period/cohort fallback at reduced weight. Try ranked bracket query if needed; display raw counts, dates and two sample public rows in diagnostics. No token in diagnostics. No live authenticated API test without user's local token. Pair parser and scoring regression tests use controlled fixtures.

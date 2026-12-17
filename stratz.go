@@ -165,12 +165,14 @@ func statsOperation(kind string, pos, hero int) (string, map[string]any, error) 
 		return `query { constants { items { id name } } }`, vars, nil
 	case "meta":
 		return `query { heroStats { winWeek(` + position + `take:200) { week heroId matchCount winCount } } }`, vars, nil
-	case "matchup":
+	case "matchup", "matchup_ranked":
 		if hero < 1 || hero > 32767 {
 			break
 		}
 		vars["h"] = hero
-		return `query($h:Short){ heroStats { matchUp(heroId:$h,take:200) { heroId vs { heroId1 heroId2 week matchCount winCount } with { heroId1 heroId2 week matchCount winCount } } } }`, vars, nil
+		brackets := ""
+		if kind == "matchup_ranked" { brackets = "bracketBasicIds:[HERALD_GUARDIAN,CRUSADER_ARCHON,LEGEND_ANCIENT,DIVINE_IMMORTAL]," }
+		return `query($h:Short){ heroStats { matchUp(heroId:$h,` + brackets + `take:200) { heroId vs { heroId1 heroId2 week matchCount winCount } with { heroId1 heroId2 week matchCount winCount } } } }`, vars, nil
 	case "items":
 		if hero < 1 || hero > 32767 {
 			break
@@ -194,7 +196,7 @@ func (s *statsClient) handler(w http.ResponseWriter, r *http.Request) {
 	q, v, e := statsOperation(a.Get("kind"), pos, hero)
 	if e == nil && a.Get("week") != "" {
 		week, parseErr := strconv.ParseInt(a.Get("week"), 10, 64)
-		if a.Get("kind") != "matchup" || parseErr != nil || week < 0 || week > 9007199254740991 {
+		if (a.Get("kind") != "matchup" && a.Get("kind") != "matchup_ranked") || parseErr != nil || week < 0 || week > 9007199254740991 {
 			e = errors.New("Nieprawidłowy tydzień statystyk")
 		} else {
 			q = strings.Replace(q, "matchUp(heroId:$h,", "matchUp(heroId:$h,week:"+strconv.FormatInt(week,10)+",", 1)

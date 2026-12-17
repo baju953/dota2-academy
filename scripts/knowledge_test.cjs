@@ -49,3 +49,21 @@ assert.ok(!html.includes('teams[0][position()]'));
 assert.ok(html.includes('teams[0][0]')&&html.includes('i!==0'));
 assert.ok(html.indexOf('renderDraft();\n</script>')>html.indexOf('const L='));
 console.log('PASS: independent own role, partial matchups, zero-pair meta fallback, order invariance, shared week, inline JS syntax');
+
+vm.runInContext(
+ "globalThis.aggregatePairs=matchupMap([{heroId:9,vs:[{heroId1:9,heroId2:1,week:0,matchCount:200,winCount:80},{heroId1:0,heroId2:2,week:null,matchCount:100,winCount:45}]}],'vs',9,1796860800,true);"+
+ "globalThis.reversedPairs=matchupMap([{heroId:9,vs:[{heroId1:1,heroId2:9,week:1796860800000,matchCount:200,winCount:120}]}],'vs',9,1796860800,true);"+
+ "globalThis.oldPairs=matchupMap([{heroId:9,vs:[{heroId1:9,heroId2:1,week:1796256000,matchCount:200,winCount:80},{heroId1:9,heroId2:1,week:1795651200,matchCount:200,winCount:99}]}],'vs',9,1796860800,true);"+
+ "globalThis.ref=baselineForPair([{week:1796256000,heroId:1,matchCount:1000,winCount:500}],oldPairs.info.selected,base);"+
+ "globalThis.unlabeledRef=baselineForPair([],aggregatePairs.info.selected,base);"+
+ "globalThis.scored=rankDraft(role,base,[{enemy:true,map:aggregatePairs,baseline:unlabeledRef.data,weight:unlabeledRef.weight}],[],ids);",draft);
+assert.equal(draft.aggregatePairs.size,2);
+assert.equal(draft.aggregatePairs.info.raw,2);assert.equal(draft.aggregatePairs.info.selected,null);
+assert.equal(draft.reversedPairs.get(1).w,80);
+assert.equal(draft.reversedPairs.info.exact,true);
+assert.equal(draft.oldPairs.get(1).w,80);
+assert.equal(draft.oldPairs.get(1).n,200);
+assert.equal(draft.ref.matched,true);assert.equal(draft.ref.data.get(1).n,1000);
+assert.equal(draft.unlabeledRef.weight,.5);
+assert.ok(draft.scored.diagnostics.withPairs>0);
+console.log('PASS: aggregate periods, zero heroId1, reversed perspective, milliseconds, historical baseline and explicit reduced-weight fallback');
