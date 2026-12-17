@@ -31,3 +31,7 @@ Automatyczny cache 127 kluczy z listy aplikacji w katalogu użytkownika `Dota2Ac
 - Three languages for new UI; official descriptions follow Valve locale. Existing STRATZ and timers preserved.
 
 - Neutral catalog includes a local snapshot of 48 artifact names from patch 7.42 as an offline fallback; official attributes and current tier assignments require the live feed. Curated tips cover a subset of artifacts. Map markers are illustrative and must not be used for gameplay.
+
+## v0.5.2
+
+Fix Valve website feed validation: status is optional; explicit failures are rejected. Localized request fallback to English is labeled. Added response-shape, cache/fallback and opt-in live network tests. STRATZ untouched.

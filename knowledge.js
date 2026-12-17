@@ -8,7 +8,7 @@ const kNum=v=>typeof v==='number'&&Number.isFinite(v)?Number(v.toFixed(2)).toLoc
 const kArr=a=>Array.isArray(a)?a.map(v=>typeof v==='number'?kNum(v):String(v)).join(' / '):'';
 const kHas=a=>Array.isArray(a)&&a.some(x=>Number(x)!==0);
 const kDate=d=>d?.fetched?new Date(d.fetched).toLocaleString(locales[lang]):'—';
-const kSource=d=>`<p class="kDisclaimer">Valve · ${kL('Pobrano','Fetched','Получено')}: ${esc(kDate(d))}${d?.stale?' · '+esc(kL('Kopia offline — może być nieaktualna','Offline copy — may be outdated','Офлайн-копия — может быть устаревшей')):''}</p>`;
+const kSource=d=>`<p class="kDisclaimer">Valve · ${kL('Pobrano','Fetched','Получено')}: ${esc(kDate(d))}${d?.language&&d.language!==lang?' · '+esc(kL('Język danych: ','Data language: ','Язык данных: ')+d.language.toUpperCase()):''}${d?.stale?' · '+esc(kL('Kopia offline — może być nieaktualna','Offline copy — may be outdated','Офлайн-копия — может быть устаревшей')):''}</p>`;
 async function valve(kind,id=0,force=false,language=lang){let p=new URLSearchParams({kind,lang:language});if(id)p.set('id',id);if(force)p.set('force','1');let r=await fetch('/api/valve?'+p,{cache:'no-store'});let d=await r.json();if(!r.ok||!Array.isArray(d.data))throw Error(d.message||'Valve HTTP '+r.status);return d}
 const kError=e=>`<p class="notice">${esc(kL('Nie udało się pobrać danych Valve. Nie podstawiamy wymyślonych wartości.','Valve data unavailable. No invented values are shown.','Данные Valve недоступны. Вымышленные значения не показываются.'))} <small>${esc(e.message||e)}</small></p>`;
 const kLoading=()=>`<p class="kStatus">${kL('Pobieranie oficjalnych danych…','Loading official data…','Загрузка официальных данных…')}</p>`;

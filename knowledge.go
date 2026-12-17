@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,6 +35,7 @@ type valveCache struct {
 	Fetched time.Time       `json:"fetched"`
 	Data    json.RawMessage `json:"data"`
 	Stale   bool            `json:"stale"`
+	Language string `json:"language,omitempty"`
 }
 
 func valvePath(kind, lang, id string) (string, string, error) {
@@ -65,11 +67,11 @@ func valvePath(kind, lang, id string) (string, string, error) {
 func validateValve(raw []byte, kind, id string) (json.RawMessage, error) {
 	var e struct {
 		Result struct {
-			Status int                        `json:"status"`
+			Status *int                       `json:"status"`
 			Data   map[string]json.RawMessage `json:"data"`
 		} `json:"result"`
 	}
-	if json.Unmarshal(raw, &e) != nil || e.Result.Status != 1 {
+	if json.Unmarshal(raw, &e) != nil || (e.Result.Status != nil && *e.Result.Status != 1) {
 		return nil, errors.New("Valve returned invalid data")
 	}
 	key := map[string]string{"herolist": "heroes", "herodata": "heroes", "itemlist": "itemabilities", "itemdata": "items"}[kind]
@@ -91,6 +93,23 @@ func validateValve(raw []byte, kind, id string) (json.RawMessage, error) {
 		return nil, errors.New("Valve data missing name")
 	}
 	return d, nil
+}
+// Website feeds may omit status entirely; reject explicit errors.
+func fetchValve(ctx context.Context, endpoint, kind, id string) (json.RawMessage,error) {
+	req, e := http.NewRequestWithContext(ctx,"GET",endpoint,nil)
+	if e != nil { return nil,e }
+	req.Header.Set("User-Agent","Dota2Academy/"+version)
+	req.Header.Set("Accept","application/json")
+	resp,e:=valveHTTP.Do(req)
+	if e!=nil { return nil,e }
+	defer resp.Body.Close()
+	if resp.StatusCode!=200 { return nil,fmt.Errorf("Valve HTTP %d (%s)",resp.StatusCode,kind) }
+	b,e:=io.ReadAll(io.LimitReader(resp.Body,valveMax+1))
+	if e!=nil { return nil,e }
+	if len(b)>valveMax { return nil,errors.New("Valve response too large") }
+	d,e:=validateValve(b,kind,id)
+	if e!=nil { return nil,fmt.Errorf("%s: %w",kind,e) }
+	return d,nil
 }
 func atomicCache(path string, data []byte) error {
 	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
@@ -154,38 +173,19 @@ func valveHandler(w http.ResponseWriter, r *http.Request) {
 			e = r.Context().Err()
 			return
 		}
-		var req *http.Request
-		req, e = http.NewRequestWithContext(r.Context(), "GET", u, nil)
-		if e != nil {
-			return
-		}
-		req.Header.Set("User-Agent", "Dota2Academy/"+version)
-		req.Header.Set("Accept", "application/json")
-		var resp *http.Response
-		resp, e = valveHTTP.Do(req)
-		if e != nil {
-			return
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			e = fmt.Errorf("Valve HTTP %d", resp.StatusCode)
-			return
-		}
-		var b []byte
-		b, e = io.ReadAll(io.LimitReader(resp.Body, valveMax+1))
-		if e != nil {
-			return
-		}
-		if len(b) > valveMax {
-			e = errors.New("Valve response too large")
-			return
-		}
 		var d json.RawMessage
-		d, e = validateValve(b, kind, id)
-		if e != nil {
-			return
+		d, e = fetchValve(r.Context(), u, kind, id)
+		actualLanguage := lang
+		if e != nil && lang != "en" && r.Context().Err() == nil {
+			firstErr := e
+			englishURL, _, pathErr := valvePath(kind, "en", id)
+			if pathErr != nil { return }
+			d, e = fetchValve(r.Context(), englishURL, kind, id)
+			if e != nil { e = fmt.Errorf("%s: %v; EN: %w", lang, firstErr, e); return }
+			actualLanguage = "en"
 		}
-		c = valveCache{Fetched: time.Now(), Data: d}
+		if e != nil { return }
+		c = valveCache{Fetched: time.Now(), Data: d, Language: actualLanguage}
 		if b, e2 := json.Marshal(c); e2 == nil {
 			_ = atomicCache(path, b)
 		}
