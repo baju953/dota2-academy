@@ -11,10 +11,14 @@ Status: uzgodniona koncepcja, dokument do końcowej recenzji; nie jest wdrożony
 - scripts/knowledge_test.cjs, *_test.go: testy. Oceny ryzyka są jakościowe, nie pomiarami.
 - Modularizacja dużych plików to przyszła osobno zatwierdzana zmiana. Przeprowadzamy ją sekwencyjnie w przebudowywanych plikach, nie razem z innymi funkcjami.
 
-## Obecny proces (v0.5.6)
+## Dotychczasowy proces (wydanie v0.5.6)
 Workflow release.yml uruchamia się ręcznie lub po push na main obejmującym updater.go lub release.yml. Zawiera testy Windows/Go/JS, pobranie danych Valve, build i publikację. Nie jest obowiązkową bramką PR. Zwykłe PR funkcjonalne nie mogą zmieniać updatera ani workflow bez uzgodnienia. Nie uruchamiaj workflow publikacji ręcznie bez zgody. Repo publiczne; updater pobiera anonimowo releases/latest i EXE z tego samego repo. Zmiana widoczności na prywatną wymaga wcześniejszej migracji dystrybucji, osobnego testu aktualizacji i akceptacji; nie osadzaj tokenu GitHub w EXE. Nie wykonujemy tej migracji teraz.
 
-## Docelowy proces (wymaga odrębnego wdrożenia)
+## Etap zabezpieczeń: CI i RC bez publikacji
+
+Po scaleniu konfiguracji CI: ci.yml uruchamia testy Go na Linux/Windows, JS i próbę kompilacji Windows przy PR do main i push na main. Jedna kontrola Safety Gate kończy się błędem, jeśli dowolny wymagany job nie przeszedł. Wymaga późniejszego ustawienia required status checks przez właściciela i potwierdzenia testami pozytywnymi/negatywnymi. release.yml zastępuje dotychczasową publikację ręcznym buildem RC tylko z main, contents: read, artefakt z manifestem SHA-256, bez publikacji w Releases. Stabilna publikacja celowo nie jest jeszcze skonfigurowana; istniejące wydania i updater pozostają dostępne. Nie uruchamiać starych workflow ani nie publikować ręcznie. Bez zmian numeru wersji lub logiki aplikacji. Kandydat nie jest jeszcze izolowany i nie może być uruchamiany w stabilnym profilu. Dowody w #3.
+
+## Docelowy proces (wymaga dalszego wdrożenia)
 
 1. DEVELOPMENT — zatwierdzone Issue, rezerwacja, własna gałąź od zweryfikowanego SHA. Development build tylko jako oddzielny artefakt testowy, bez publikacji w Releases i bez wpływu na stabilny profil.
 2. PULL REQUEST — przegląd zakresu, diff, testy Go i JS, Windows, kontrole bezpieczeństwa i regresji, bez dostępu do sekretów/publikacji. CI na PR ma minimalne uprawnienia (preferowane contents: read). Nie wykonuj niezaufanego kodu w kontekście uprzywilejowanym, np. pull_request_target z checkoutem obcej gałęzi i sekretami. Przed włączeniem required checks potwierdź dokładne nazwy, działanie na sukcesie i celowej kontrolowanej porażce oraz brak publikacji.
