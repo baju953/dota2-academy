@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,8 +18,10 @@ import (
 var files embed.FS
 
 func main() {
-	if len(os.Args) == 5 && os.Args[1] == "--apply-update" {
-		applyUpdate(os.Args[2], os.Args[3], os.Args[4])
+	if (len(os.Args) == 5 || len(os.Args) == 6) && os.Args[1] == "--apply-update" {
+		pid := 0
+		if len(os.Args) == 6 { pid, _ = strconv.Atoi(os.Args[5]) }
+		applyUpdate(os.Args[2], os.Args[3], os.Args[4], pid)
 		return
 	}
 
@@ -33,6 +36,7 @@ func main() {
 			http.NotFound(w, r)
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		b, _ := files.ReadFile("index.html")
 		w.Write(b)
@@ -42,6 +46,7 @@ func main() {
 			w.WriteHeader(405)
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		b, _ := files.ReadFile("knowledge.js")
 		w.Write(b)
@@ -64,6 +69,7 @@ func main() {
 		w.Write([]byte("OK"))
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
 	})
+	mux.HandleFunc("/api/update/status", updateStatus)
 	mux.HandleFunc("/api/update/check", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" {
 			w.WriteHeader(405)

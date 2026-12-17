@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "0.5.0"
+const version = "0.5.1"
 const repo = "baju953/dota2-academy"
 const assetName = "Dota2_Academy.exe"
 const maxAsset = 100 << 20
@@ -216,7 +216,7 @@ func installHandler(w http.ResponseWriter, r *http.Request, base string) {
 		e = copySelf(target, helper)
 	}
 	if e == nil {
-		e = exec.Command(helper, "--apply-update", target, staged, info.Asset.Digest).Start()
+		e = exec.Command(helper, "--apply-update", target, staged, info.Asset.Digest, strconv.Itoa(os.Getpid())).Start()
 	}
 	if e != nil {
 		os.RemoveAll(dir)
@@ -237,54 +237,92 @@ func hashFile(path string) (string, error) {
 	_, e = io.Copy(h, io.LimitReader(f, maxAsset+1))
 	return "sha256:" + hex.EncodeToString(h.Sum(nil)), e
 }
-func swap(target, staged, digest string) error {
-	if !digestRE.MatchString(digest) {
-		return errors.New("Niepoprawna suma")
-	}
-	d, e := hashFile(staged)
-	if e != nil || !strings.EqualFold(d, digest) {
-		return errors.New("Niezgodna suma pliku aktualizacji")
-	}
-	backup := target + ".previous"
-	if _, e = os.Stat(backup); e == nil {
-		if e = os.Remove(backup); e != nil {
-			return e
-		}
-	}
-	for i := 0; i < 60; i++ {
-		e = os.Rename(target, backup)
-		if e == nil {
-			break
-		}
+// Retry transient Windows file locks, including locks on the downloaded file.
+func retryRename(from, to string) error {
+	var e error
+	for i := 0; i < 80; i++ {
+		if e = os.Rename(from, to); e == nil { return nil }
 		time.Sleep(250 * time.Millisecond)
 	}
-	if e != nil {
-		return e
-	}
-	if e = os.Rename(staged, target); e != nil {
-		restore := os.Rename(backup, target)
-		if restore != nil {
-			return fmt.Errorf("%v; przywracanie: %v", e, restore)
-		}
-		return e
-	}
-	return nil
+	return e
 }
-func applyUpdate(target, staged, digest string) {
-	time.Sleep(1500 * time.Millisecond)
-	if e := swap(target, staged, digest); e != nil {
-		os.WriteFile(target+".update-error.txt", []byte(e.Error()), 0600)
-		if _, err := os.Stat(target); err == nil {
-			exec.Command(target).Start()
+func swapWithBackup(target, staged, digest string) (string, error) {
+	if !digestRE.MatchString(digest) { return "", errors.New("Niepoprawna suma") }
+	d, e := hashFile(staged)
+	if e != nil || !strings.EqualFold(d, digest) { return "", errors.New("Niezgodna suma pliku aktualizacji") }
+	backup := target + ".previous"
+	if _, e = os.Stat(backup); e == nil {
+		// Retain the previous backup when it is locked rather than aborting.
+		if e = os.Remove(backup); e != nil {
+			backup = fmt.Sprintf("%s.previous.%d", target, time.Now().UnixNano())
 		}
+	} else if !os.IsNotExist(e) {
+		return "", fmt.Errorf("Sprawdzanie kopii zapasowej: %w", e)
+	}
+	if e = retryRename(target, backup); e != nil {
+		return "", fmt.Errorf("Nie można zmienić nazwy starego EXE (zamknij inne instancje aplikacji): %w", e)
+	}
+	if e = retryRename(staged, target); e != nil {
+		if restore := retryRename(backup, target); restore != nil {
+			return "", fmt.Errorf("Podmiana EXE: %v; przywracanie z %s: %v", e, backup, restore)
+		}
+		return "", fmt.Errorf("Podmiana nowego EXE: %w", e)
+	}
+	return backup, nil
+}
+func swap(target, staged, digest string) error {
+	_, e := swapWithBackup(target, staged, digest)
+	return e
+}
+func updateError(target string, e error) {
+	message := fmt.Sprintf("%s | updater %s | %v", time.Now().Format(time.RFC3339), version, e)
+	_ = os.WriteFile(target+".update-error.txt", []byte(message), 0600)
+	if dir, err := os.UserConfigDir(); err == nil {
+		dir = filepath.Join(dir, "Dota2Academy")
+		if os.MkdirAll(dir, 0700) == nil {
+			_ = os.WriteFile(filepath.Join(dir, "update-error.txt"), []byte(message), 0600)
+		}
+	}
+}
+func clearUpdateError(target string) {
+	_ = os.Remove(target+".update-error.txt")
+	if dir, err := os.UserConfigDir(); err == nil { _ = os.Remove(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
+}
+func updateStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "GET" { w.WriteHeader(405); return }
+	target, e := os.Executable()
+	if e != nil { fail(w,500,e); return }
+	b, _ := os.ReadFile(target+".update-error.txt")
+	if len(b)==0 {
+		if dir, err := os.UserConfigDir(); err==nil { b,_=os.ReadFile(filepath.Join(dir,"Dota2Academy","update-error.txt")) }
+	}
+	if len(b)>4096 { b=b[:4096] }
+	jsonReply(w,200,map[string]string{"version":version,"error":string(b)})
+}
+func applyUpdate(target, staged, digest string, parentPID int) {
+	// Never terminate a process that could be using the app. Wait for the
+	// original instance to exit, then use bounded retries for other locks.
+	if parentPID > 0 {
+		if e := waitForUpdateParent(parentPID); e != nil {
+			updateError(target, fmt.Errorf("Oczekiwanie na zakończenie starej wersji: %w", e))
+			return
+		}
+	} else { time.Sleep(2*time.Second) }
+	backup, e := swapWithBackup(target, staged, digest)
+	if e != nil {
+		updateError(target, e)
+		if _, err := os.Stat(target); err == nil { _ = exec.Command(target).Start() }
 		return
 	}
-	if e := exec.Command(target).Start(); e != nil {
-		os.Remove(target)
-		os.Rename(target+".previous", target)
-		os.WriteFile(target+".update-error.txt", []byte(e.Error()), 0600)
-		exec.Command(target).Start()
-	} else {
-		os.Remove(target + ".update-error.txt")
+	clearUpdateError(target)
+	if e = exec.Command(target).Start(); e != nil {
+		failed := target + fmt.Sprintf(".failed.%d", time.Now().UnixNano())
+		moveErr := retryRename(target, failed)
+		if moveErr == nil {
+			moveErr = retryRename(backup, target)
+		}
+		if moveErr != nil { updateError(target,fmt.Errorf("Uruchomienie: %v; przywracanie: %v",e,moveErr)); return }
+		updateError(target, fmt.Errorf("Nie można uruchomić nowej wersji: %w",e))
+		_ = exec.Command(target).Start()
 	}
 }
