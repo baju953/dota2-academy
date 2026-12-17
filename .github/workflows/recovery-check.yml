@@ -6,6 +6,9 @@ on:
     paths: ['.github/workflows/recovery-check.yml']
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
+  actions: read
 jobs:
   recovery:
     if: github.ref == 'refs/heads/main'
