@@ -18,3 +18,34 @@ vm.runInContext(counter,sandbox);
 assert.equal(vm.runInContext('counterData.length',sandbox),26);
 assert.equal(vm.runInContext('counterData.length===counterPlaybooks.length && counterPlaybooks.every(x=>x.length===3&&x.every(t=>t.length===3&&t.every(Boolean)))',sandbox),true);
 console.log('PASS: tooltip tokens, percent semantics, 48 neutral tips, 26 role-based counter playbooks');
+
+const html=fs.readFileSync('index.html','utf8');
+const inline=html.match(/<script>([\s\S]*?)<\/script>/g);
+assert.ok(inline&&inline.length);
+for(const script of inline)new vm.Script(script.replace(/^<script>|<\/script>$/g,''));
+const draftSource=html.slice(html.indexOf('function statWeek('),html.indexOf('async function loadHeroes()'));
+const draft={};vm.createContext(draft);vm.runInContext(draftSource,draft);
+vm.runInContext(
+  "const ids=new Map([[1,'A'],[2,'B'],[3,'C']]);"+
+  "const role=new Map([[1,{id:1,n:1000,w:550}],[2,{id:2,n:600,w:330}],[3,{id:3,n:50,w:30}]]);"+
+  "const base=new Map([[1,{id:1,n:100000,w:50000}],[2,{id:2,n:6000,w:3000}]]);"+
+  "const links=[{enemy:true,map:new Map([[1,{n:200,w:80}]])},{enemy:false,map:new Map()}];"+
+  "globalThis.result=rankDraft(role,base,links,[],ids);"+
+  "globalThis.reordered=rankDraft(role,base,links.slice().reverse(),[],ids);"+
+  "globalThis.noPairs=rankDraft(role,base,[{enemy:true,map:new Map()}],[],ids);"+
+  "globalThis.excluded=rankDraft(role,base,links,['A'],ids);"+
+  "globalThis.pair=matchupMap({heroId:9,vs:[{heroId1:9,heroId2:1,week:'7',matchCount:200,winCount:80}]},'vs',9,7);"+
+  "globalThis.aligned=alignMeta({raw:[{week:8,heroId:1,matchCount:20,winCount:10},{week:7,heroId:1,matchCount:200,winCount:100}],week:8},{raw:[{week:7,heroId:1,matchCount:150,winCount:75}],week:7});",draft);
+assert.equal(draft.result.ranked.length,2,'partial coverage or low role share must not exclude valid role data');
+assert.equal(draft.result.ranked[0].name,'A');
+assert.equal(draft.result.ranked[0].known,1);assert.equal(draft.result.ranked[0].total,2);
+assert.equal(draft.result.ranked[1].known,0);
+assert.deepEqual(JSON.stringify(draft.result.ranked),JSON.stringify(draft.reordered.ranked));
+assert.equal(draft.noPairs.ranked.length,2);
+assert.equal(draft.excluded.ranked.length,1);assert.equal(draft.excluded.ranked[0].name,'B');
+assert.equal(draft.pair.get(1).n,200);
+assert.equal(draft.aligned.week,7);
+assert.ok(!html.includes('teams[0][position()]'));
+assert.ok(html.includes('teams[0][0]')&&html.includes('i!==0'));
+assert.ok(html.indexOf('renderDraft();\n</script>')>html.indexOf('const L='));
+console.log('PASS: independent own role, partial matchups, zero-pair meta fallback, order invariance, shared week, inline JS syntax');
