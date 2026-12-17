@@ -1,0 +1,66 @@
+name: Protected stable publication
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact new stable tag (vX.Y.Z)
+        required: true
+      commit:
+        description: Approved main commit SHA
+        required: true
+      run_id:
+        description: Successful candidate workflow run ID
+        required: true
+      artifact_id:
+        description: Approved candidate artifact ID
+        required: true
+      sha256:
+        description: SHA-256 of exact tested executable
+        required: true
+      release_issue:
+        description: Approved release issue number
+        required: true
+permissions:
+  contents: read
+  actions: read
+  issues: read
+concurrency:
+  group: stable-publication
+  cancel-in-progress: false
+env:
+  REQUEST_VERSION: ${{ inputs.version }}
+  REQUEST_COMMIT: ${{ inputs.commit }}
+  REQUEST_RUN_ID: ${{ inputs.run_id }}
+  REQUEST_ARTIFACT_ID: ${{ inputs.artifact_id }}
+  REQUEST_SHA256: ${{ inputs.sha256 }}
+  REQUEST_ISSUE: ${{ inputs.release_issue }}
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/release_guard.py check
+        env:
+          GH_TOKEN: ${{ github.token }}
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    environment: stable-release
+    permissions:
+      contents: write
+      actions: read
+      issues: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/release_guard.py publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_RELEASE_ENABLED: ${{ secrets.STABLE_RELEASE_ENABLED }}

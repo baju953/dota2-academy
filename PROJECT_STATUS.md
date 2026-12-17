@@ -32,7 +32,7 @@ Statusy: PASS = dowód wykonania; PARTIAL = część dowodów lub dokumentacja; 
 | ID | Kryterium | Status | Dowód / warunek zaliczenia |
 |---|---|---|---|
 | SG-01 | Kompletny lokalny backup | PASS | Raport użytkownika 2026-12-17: 8/8 EXE zweryfikowane SHA-256, 8/8 ZIP, mirror Git, fsck i pełny bundle zweryfikowane, 0 błędów. Dotyczy kopii na ten dzień. |
-| SG-02 | Ochrona main aktywna | PASS | GitHub API potwierdza protected=true, SHA bazowy bez zmian. Szczegóły osobno SG-04. |
+| SG-02 | Ochrona main aktywna | PASS | GitHub API potwierdza protected=true; zmiany przez PR #1, #4, #5. Szczegóły osobno SG-04. |
 | SG-03 | Ochrona backup/* aktywna | PASS | GitHub API potwierdza protected=true dla istniejącej gałęzi backup/v0.5.6-2026-12-17, SHA bez zmian. Szczegóły osobno SG-04. |
 | SG-04 | Pełna weryfikacja reguł ochrony | PARTIAL | Szczegóły API zwracają 403; właściciel sprawdza reguły main i backup/* (PR, brak bypass/force push/usuwania, lock backup) i późniejsze obowiązkowe checks. |
 | SG-05 | Zatwierdzony regulamin | PASS | PR #1 scalony 09b2d799e4e6f68e00dd558e7eb5d8103ee68963. Właściciel zatwierdził ustalenia i odwołał kolejną recenzję PR #1. |
@@ -40,10 +40,10 @@ Statusy: PASS = dowód wykonania; PARTIAL = część dowodów lub dokumentacja; 
 | SG-07 | Druga niezależna kopia i rozszerzony backup | PENDING | Potwierdzić drugi nośnik, manifesty, eksport Issues/PR/ustawień bez sekretów i politykę kopii przed/po wydaniu. |
 | SG-08 | Test odzyskiwania, historii i kompilacji | PENDING | Odtworzenie w nowym folderze z niezależnej kopii, porównanie refs/SHA, fsck, testy, kompilacja; log i rezultat. |
 | SG-09 | Rezerwacje zadań i plików | PARTIAL | Protokół w AGENTS.md; rejestr #2 utworzony, statusy i symulacja jeszcze do weryfikacji. |
-| SG-10 | Obowiązkowe testy PR | PENDING | CI bez publikacji przygotowany; wymagane dowody pozytywnego i negatywnego testu oraz włączenia required checks na main. |
-| SG-11 | Testy kodu zintegrowanego | PENDING | Test rzeczywistego połączonego SHA, sprawdzenie regresji i zatrzymania przy niepowodzeniu. |
-| SG-12 | Rozdzielenie kompilacji i publikacji | PENDING | Przygotowany CI i workflow RC bez publikacji; stable release celowo wyłączony. Chroniona publikacja tego samego artefaktu i testy nadal do wykonania. |
-| SG-13 | Izolacja środowiska testowego | PENDING | Osobne EXE, konfiguracja/cache, lokalny HTTP, wyłączony stabilny updater; test braku wpływu na stabilny profil. |
+| SG-10 | Obowiązkowe testy PR | PARTIAL | CI działa: PR #4 run 50165906947 i PR #5 run 50167495233 PASS. Negatywna próba i required checks nadal do wykonania. |
+| SG-11 | Testy kodu zintegrowanego | PARTIAL | Main po PR #4: run 50166383023 PASS. Negatywna próba i weryfikacja ostatniego SHA po kolejnych merge do wykonania. |
+| SG-12 | Rozdzielenie kompilacji i publikacji | PARTIAL | CI i RC bez publikacji wdrożone. Przygotowana odrębna ochrona promocji tego samego artefaktu; wymaga konfiguracji środowiska stable-release, testów i akceptacji. |
+| SG-13 | Izolacja środowiska testowego | PARTIAL | PR #5 run 50167495233 PASS na Windows/Linux: dwa rzeczywiste procesy, profile, porty, token i updater odizolowane. Wymaga ręcznego testu RC na komputerze właściciela i potwierdzenia konfiguracji/cache. |
 | SG-14 | Procedura RELEASE BLOCKED | PARTIAL | Protokół w AGENTS.md i docs/DEVELOPMENT.md; symulacja i techniczna kontrola publikacji do wykonania. |
 | SG-15 | Last Known Good | PENDING | Właściciel akceptuje konkretną wersję/SHA/EXE po testach; opis ograniczeń i punkt odzyskania. |
 | SG-16 | Minimalne uprawnienia | PENDING | Zweryfikować rzeczywiste możliwości obu integracji i ograniczenia publikacji/admin; udokumentować pozostałe ryzyko. |
