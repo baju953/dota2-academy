@@ -35,3 +35,7 @@ Automatyczny cache 127 kluczy z listy aplikacji w katalogu użytkownika `Dota2Ac
 ## v0.5.2
 
 Fix Valve website feed validation: status is optional; explicit failures are rejected. Localized request fallback to English is labeled. Added response-shape, cache/fallback and opt-in live network tests. STRATZ untouched.
+
+## v0.5.3
+
+Clean Valve tooltip formatting and show unavailable placeholders explicitly, preserve percentage values. Match the 48 current 7.42a artifacts by normalized display name rather than trust ambiguous historical tier fields. Fix image opacity and alternate Valve CDN host. Expand multilingual artifact tips and situational Counter Guide; examples are not exhaustive or statistical rankings. Patch sources: https://www.dota2.com/patches/7.42 and https://www.dota2.com/patches/7.42a; mechanics: https://liquipedia.net/dota2/Invisibility. STRATZ unchanged.
