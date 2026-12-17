@@ -1,0 +1,290 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+const version = "0.4.0"
+const repo = "baju953/dota2-academy"
+const assetName = "Dota2_Academy.exe"
+const maxAsset = 100 << 20
+
+var versionRE = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)$`)
+var digestRE = regexp.MustCompile(`^sha256:[a-fA-F0-9]{64}$`)
+var updateMu sync.Mutex
+var updateStarted bool
+
+type asset struct {
+	Name   string `json:"name"`
+	URL    string `json:"browser_download_url"`
+	Digest string `json:"digest"`
+	Size   int64  `json:"size"`
+}
+type release struct {
+	Tag        string  `json:"tag_name"`
+	Notes      string  `json:"body"`
+	Draft      bool    `json:"draft"`
+	Prerelease bool    `json:"prerelease"`
+	Assets     []asset `json:"assets"`
+}
+type updateInfo struct {
+	Available bool   `json:"available"`
+	Version   string `json:"version,omitempty"`
+	Message   string `json:"message"`
+	Notes     string `json:"notes,omitempty"`
+	Asset     asset  `json:"-"`
+}
+
+func newer(candidate, current string) bool {
+	a, b := versionRE.FindStringSubmatch(candidate), versionRE.FindStringSubmatch(current)
+	if a == nil || b == nil {
+		return false
+	}
+	for i := 1; i <= 3; i++ {
+		x, e := strconv.ParseUint(a[i], 10, 32)
+		y, f := strconv.ParseUint(b[i], 10, 32)
+		if e != nil || f != nil {
+			return false
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+func parseRelease(r release) (updateInfo, error) {
+	if r.Draft || r.Prerelease || !newer(r.Tag, version) {
+		return updateInfo{Message: "Brak nowszego stabilnego wydania. Wersja " + version + "."}, nil
+	}
+	for _, a := range r.Assets {
+		if a.Name != assetName {
+			continue
+		}
+		expected := "https://github.com/" + repo + "/releases/download/" + r.Tag + "/" + assetName
+		if a.URL != expected || !digestRE.MatchString(a.Digest) || a.Size <= 0 || a.Size > maxAsset {
+			return updateInfo{}, errors.New("Wydanie ma nieprawidłowy plik lub brak SHA-256. Instalacja zablokowana.")
+		}
+		return updateInfo{true, r.Tag, "Dostępna aktualizacja " + r.Tag + ".", r.Notes, a}, nil
+	}
+	return updateInfo{}, errors.New("Wydanie nie zawiera " + assetName)
+}
+func latest() (updateInfo, error) {
+	c := &http.Client{Timeout: 12 * time.Second}
+	req, e := http.NewRequest("GET", "https://api.github.com/repos/"+repo+"/releases/latest", nil)
+	if e != nil {
+		return updateInfo{}, e
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "Dota2Academy/"+version)
+	resp, e := c.Do(req)
+	if e != nil {
+		return updateInfo{}, e
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == 404 {
+		return updateInfo{Message: "Nie opublikowano jeszcze wydania w " + repo + ". Program działa lokalnie; aktualizacje będą dostępne po publikacji."}, nil
+	}
+	if resp.StatusCode != 200 {
+		return updateInfo{}, fmt.Errorf("GitHub HTTP %d", resp.StatusCode)
+	}
+	var r release
+	if e = json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&r); e != nil {
+		return updateInfo{}, e
+	}
+	return parseRelease(r)
+}
+func jsonReply(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(v)
+}
+func fail(w http.ResponseWriter, code int, e error) {
+	jsonReply(w, code, map[string]string{"message": e.Error()})
+}
+func verifyDownload(reader io.Reader, a asset, path string) error {
+	f, e := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0700)
+	if e != nil {
+		return e
+	}
+	h := sha256.New()
+	n, e := io.Copy(io.MultiWriter(f, h), io.LimitReader(reader, maxAsset+1))
+	ce := f.Close()
+	if e != nil || ce != nil || n != a.Size || !strings.EqualFold("sha256:"+hex.EncodeToString(h.Sum(nil)), a.Digest) {
+		os.Remove(path)
+		return errors.New("Nieprawidłowy rozmiar lub SHA-256. Plik odrzucony.")
+	}
+	return nil
+}
+func download(a asset, path string) error {
+	c := &http.Client{Timeout: 3 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) > 8 || req.URL.Scheme != "https" {
+			return errors.New("Niebezpieczne przekierowanie")
+		}
+		h := req.URL.Hostname()
+		if h != "github.com" && h != "release-assets.githubusercontent.com" && h != "objects.githubusercontent.com" && h != "github-releases.githubusercontent.com" {
+			return errors.New("Nieoczekiwany serwer pliku")
+		}
+		return nil
+	}}
+	resp, e := c.Get(a.URL)
+	if e != nil {
+		return e
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("Pobieranie HTTP %d", resp.StatusCode)
+	}
+	return verifyDownload(resp.Body, a, path)
+}
+func copySelf(src, dst string) error {
+	in, e := os.Open(src)
+	if e != nil {
+		return e
+	}
+	defer in.Close()
+	out, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0700)
+	if e != nil {
+		return e
+	}
+	_, e = io.Copy(out, in)
+	ce := out.Close()
+	if e != nil {
+		return e
+	}
+	return ce
+}
+func installHandler(w http.ResponseWriter, r *http.Request, base string) {
+	if r.Method != "POST" || r.Header.Get("Origin") != base {
+		fail(w, 403, errors.New("Niedozwolone żądanie"))
+		return
+	}
+	updateMu.Lock()
+	defer updateMu.Unlock()
+	if updateStarted {
+		fail(w, 409, errors.New("Aktualizacja już trwa"))
+		return
+	}
+	var in struct {
+		Version string `json:"version"`
+	}
+	if e := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); e != nil {
+		fail(w, 400, e)
+		return
+	}
+	info, e := latest()
+	if e != nil {
+		fail(w, 502, e)
+		return
+	}
+	if !info.Available || info.Version != in.Version {
+		fail(w, 409, errors.New("Wydanie zmieniło się. Sprawdź aktualizacje ponownie."))
+		return
+	}
+	target, e := os.Executable()
+	if e != nil {
+		fail(w, 500, e)
+		return
+	}
+	target, e = filepath.Abs(target)
+	if e != nil {
+		fail(w, 500, e)
+		return
+	}
+	dir, e := os.MkdirTemp(filepath.Dir(target), ".dota-update-")
+	if e != nil {
+		fail(w, 500, errors.New("Nie można zapisać obok programu. Rozpakuj aplikację do własnego folderu."))
+		return
+	}
+	staged := filepath.Join(dir, "new.exe")
+	helper := filepath.Join(dir, "helper.exe")
+	if e = download(info.Asset, staged); e == nil {
+		e = copySelf(target, helper)
+	}
+	if e == nil {
+		e = exec.Command(helper, "--apply-update", target, staged, info.Asset.Digest).Start()
+	}
+	if e != nil {
+		os.RemoveAll(dir)
+		fail(w, 500, e)
+		return
+	}
+	updateStarted = true
+	jsonReply(w, 200, map[string]string{"message": "Plik zweryfikowany. Aktualizator uruchomiony."})
+	go func() { time.Sleep(time.Second); os.Exit(0) }()
+}
+func hashFile(path string) (string, error) {
+	f, e := os.Open(path)
+	if e != nil {
+		return "", e
+	}
+	defer f.Close()
+	h := sha256.New()
+	_, e = io.Copy(h, io.LimitReader(f, maxAsset+1))
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), e
+}
+func swap(target, staged, digest string) error {
+	if !digestRE.MatchString(digest) {
+		return errors.New("Niepoprawna suma")
+	}
+	d, e := hashFile(staged)
+	if e != nil || !strings.EqualFold(d, digest) {
+		return errors.New("Niezgodna suma pliku aktualizacji")
+	}
+	backup := target + ".previous"
+	if _, e = os.Stat(backup); e == nil {
+		if e = os.Remove(backup); e != nil {
+			return e
+		}
+	}
+	for i := 0; i < 60; i++ {
+		e = os.Rename(target, backup)
+		if e == nil {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	if e != nil {
+		return e
+	}
+	if e = os.Rename(staged, target); e != nil {
+		restore := os.Rename(backup, target)
+		if restore != nil {
+			return fmt.Errorf("%v; przywracanie: %v", e, restore)
+		}
+		return e
+	}
+	return nil
+}
+func applyUpdate(target, staged, digest string) {
+	time.Sleep(1500 * time.Millisecond)
+	if e := swap(target, staged, digest); e != nil {
+		os.WriteFile(target+".update-error.txt", []byte(e.Error()), 0600)
+		if _, err := os.Stat(target); err == nil {
+			exec.Command(target).Start()
+		}
+		return
+	}
+	if e := exec.Command(target).Start(); e != nil {
+		os.Remove(target)
+		os.Rename(target+".previous", target)
+		os.WriteFile(target+".update-error.txt", []byte(e.Error()), 0600)
+		exec.Command(target).Start()
+	} else {
+		os.Remove(target + ".update-error.txt")
+	}
+}

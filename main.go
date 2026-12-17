@@ -1,0 +1,99 @@
+package main
+
+import (
+	"embed"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+)
+
+//go:embed index.html portrait_keys.json
+var files embed.FS
+
+func main() {
+	if len(os.Args) == 5 && os.Args[1] == "--apply-update" {
+		applyUpdate(os.Args[2], os.Args[3], os.Args[4])
+		return
+	}
+
+	l, e := net.Listen("tcp", "127.0.0.1:0")
+	if e != nil {
+		panic(e)
+	}
+	base := "http://" + l.Addr().String()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		b, _ := files.ReadFile("index.html")
+		w.Write(b)
+	})
+	portraits := newPortraitCache()
+	mux.HandleFunc("/portraits/", portraits.image)
+	mux.HandleFunc("/api/portraits", func(w http.ResponseWriter, r *http.Request) { portraits.status(w, r, base) })
+	portraits.start()
+	stats := newStatsClient()
+	mux.HandleFunc("/api/language", func(w http.ResponseWriter, r *http.Request) { languageHandler(w, r, base) })
+	mux.HandleFunc("/api/stratz/token", func(w http.ResponseWriter, r *http.Request) { stats.tokenHandler(w, r, base) })
+	mux.HandleFunc("/api/stratz", stats.handler)
+	mux.HandleFunc("/close", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.Header.Get("Origin") != base {
+			w.WriteHeader(403)
+			return
+		}
+		w.Write([]byte("OK"))
+		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
+	})
+	mux.HandleFunc("/api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			w.WriteHeader(405)
+			return
+		}
+		v, e := latest()
+		if e != nil {
+			fail(w, 502, e)
+			return
+		}
+		jsonReply(w, 200, v)
+	})
+	mux.HandleFunc("/api/update/install", func(w http.ResponseWriter, r *http.Request) { installHandler(w, r, base) })
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != l.Addr().String() {
+			w.WriteHeader(403)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	}), ReadHeaderTimeout: 5 * time.Second}
+	go srv.Serve(l)
+	fmt.Println(base)
+	if runtime.GOOS == "windows" {
+		launched := false
+		for _, p := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
+			if p == "" {
+				continue
+			}
+			edge := filepath.Join(p, "Microsoft", "Edge", "Application", "msedge.exe")
+			if _, e := os.Stat(edge); e == nil {
+				if exec.Command(edge, "--app="+base).Start() == nil {
+					launched = true
+					break
+				}
+			}
+		}
+		if !launched {
+			exec.Command("rundll32", "url.dll,FileProtocolHandler", base).Start()
+		}
+	} else if !strings.Contains(os.Getenv("DOTA_NO_BROWSER"), "1") {
+		exec.Command("xdg-open", base).Start()
+	}
+	select {}
+}

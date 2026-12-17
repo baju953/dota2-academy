@@ -1,0 +1,9 @@
+DOTA 2 ACADEMY 0.4.0 — wersja testowa Windows 64-bit
+
+Rozpakuj ZIP, zakończ poprzednią aplikację i uruchom Dota2_Academy.exe. Python nie jest potrzebny. Wbudowany aktualizator sprawdza GitHub Releases (baju953/dota2-academy). Nie instaluj podczas meczu.
+
+Nowości: Item Guide — 187 pozycji, wyszukiwarka i kategorie, opisy PL/EN/RU, odświeżone wszystkie zakładki, przełącznik języka w nagłówku. Język zapisany w profilu. Porady działają offline, grafiki przedmiotów wymagają internetu (fallback inicjały). Katalog nie obejmuje jeszcze neutralnych i specjalnych przedmiotów; wartości i efekty sprawdzaj w grze.
+
+STRATZ: wygeneruj własny token na https://stratz.com/api i wklej go w ustawieniach aplikacji. Token zapisany lokalnie, bez szyfrowania; nie wysyłaj go w czacie. Brak danych nie jest zastępowany losowymi statystykami. Timery nie integrują się z grą.
+
+Program nie jest podpisany cyfrowo. Testy wykonano na Linux i symulowanych odpowiedziach API, nie na Windows. Aktualizator wymaga opublikowanego wydania GitHub z plikiem Dota2_Academy.exe i SHA-256.
