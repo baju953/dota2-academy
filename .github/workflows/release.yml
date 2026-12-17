@@ -31,6 +31,12 @@ jobs:
         env:
           DOTA_TEST_VALVE_LIVE: '1'
         run: go test -v -run TestValveLive -count=1 -timeout 120s
+      - name: Check JavaScript and knowledge guides
+        run: |
+          node --check knowledge.js
+          node scripts/knowledge_test.cjs
+      - name: Bundle official neutral item data and icons
+        run: python3 scripts/build_valve_bundle.py
       - name: Build Windows executable
         env:
           GOOS: windows
