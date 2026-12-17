@@ -39,3 +39,7 @@ Fix Valve website feed validation: status is optional; explicit failures are rej
 ## v0.5.3
 
 Clean Valve tooltip formatting and show unavailable placeholders explicitly, preserve percentage values. Match the 48 current 7.42a artifacts by normalized display name rather than trust ambiguous historical tier fields. Fix image opacity and alternate Valve CDN host. Expand multilingual artifact tips and situational Counter Guide; examples are not exhaustive or statistical rankings. Patch sources: https://www.dota2.com/patches/7.42 and https://www.dota2.com/patches/7.42a; mechanics: https://liquipedia.net/dota2/Invisibility. STRATZ unchanged.
+
+## v0.5.4
+
+Counter Guide: 26 situational topics, with separate core/support playbook and common mistake, in PL/EN/RU. Official neutral pool 7.42a is matched by names with tier field disambiguation; release builds embed dated official records and available Valve CDN icons, and block publication if English records are incomplete. PL/RU snapshots are best effort with live/fallback labeling. Fix tooltip substitutions and percentage detection; test JS and coverage in CI. Patch sources: https://www.dota2.com/patches/7.42 and https://www.dota2.com/patches/7.42a. STRATZ unchanged.
