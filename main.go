@@ -51,6 +51,7 @@ func main() {
 		b, _ := files.ReadFile("knowledge.js")
 		w.Write(b)
 	})
+	mux.HandleFunc("/item-icons/", bundledItemIcon)
 	mux.HandleFunc("/api/valve", valveHandler)
 	mux.HandleFunc("/api/favorites", func(w http.ResponseWriter, r *http.Request) { favoritesHandler(w, r, base) })
 	portraits := newPortraitCache()
