@@ -36,6 +36,7 @@ type valveCache struct {
 	Data    json.RawMessage `json:"data"`
 	Stale   bool            `json:"stale"`
 	Language string `json:"language,omitempty"`
+	Source string `json:"source,omitempty"`
 }
 
 func valvePath(kind, lang, id string) (string, string, error) {
@@ -160,6 +161,11 @@ func valveHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	valid := len(c.Data) > 2 && json.Valid(c.Data) && !c.Fetched.IsZero()
+	bundled, bundledOK := bundledValve(kind, lang, id)
+	if !valid && bundledOK && bundled.Language == lang && time.Since(bundled.Fetched) < valveTTL && q.Get("force") != "1" {
+		jsonReply(w,200,bundled)
+		return
+	}
 	if valid && time.Since(c.Fetched) < valveTTL && q.Get("force") != "1" {
 		c.Stale = false
 		jsonReply(w, 200, c)
@@ -194,6 +200,11 @@ func valveHandler(w http.ResponseWriter, r *http.Request) {
 		if valid {
 			c.Stale = true
 			jsonReply(w, 200, c)
+			return
+		}
+		if bundledOK {
+			bundled.Stale = true
+			jsonReply(w,200,bundled)
 			return
 		}
 		fail(w, 502, e)
