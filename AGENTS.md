@@ -1,6 +1,6 @@
 # Dota2 Academy — protokół współpracy v1.1
 
-**Status:** ustalenia obu agentów zaakceptowane przez właściciela 2026-12-17; zezwolenie obejmuje aktualizację dokumentacji w PR #1. Dokument oczekuje końcowej recenzji i osobnej zgody na scalenie. SECURITY GATE: CLOSED. Nie jest to zezwolenie na programowanie równoległe, zmianę konfiguracji ani publikację. Kompetencje nieprzydzielone.
+**Status:** ustalenia obu agentów zaakceptowane przez właściciela 2026-12-17; zezwolenie obejmuje aktualizację dokumentacji w PR #1. Właściciel następnie polecił zakończyć konsultacje i wdrożyć zabezpieczenia bez kolejnej opinii Agenta 2; jednorazowa zgoda na zakończenie PR #1. Nie uchyla to pozostałych kryteriów Security Gate. SECURITY GATE: CLOSED. Nie jest to zezwolenie na programowanie równoległe, zmianę konfiguracji ani publikację. Kompetencje nieprzydzielone.
 
 ## 1. Nadrzędne zasady
 
@@ -57,10 +57,10 @@ Przy rozpoczęciu, po każdym istotnym etapie i przed zakończeniem sesji zapisu
 Źródło statusu i dowodów: PROJECT_STATUS.md. Każde kryterium obowiązkowe wymaga realnego dowodu wykonania, nie samego opisu. Właściciel zatwierdza otwarcie bramki po recenzji obu agentów. Brak dowodu lub regresja bezpieczeństwa zamyka bramkę; zgłoszenie krytyczne zatrzymuje zależne prace do rozstrzygnięcia.
 
 0. Konsultacje — uzgodnione.
-1. Dokumentacja — końcowa recenzja i zgoda właściciela na scalenie.
+1. Dokumentacja — wspólne ustalenia zaakceptowane; właściciel zakończył dalsze konsultacje PR #1.
 2. Weryfikacja i wdrożenie osobno zatwierdzonych zabezpieczeń.
 3. Próbna współpraca dokumentacyjna, z symulacją rezerwacji, konfliktów, przekazania i blokady integracji.
 4. Kontrolowane zadania niskiego ryzyka, wyłącznie po osobnej zgodzie właściciela i potwierdzeniu odpowiednich zabezpieczeń; przy zamkniętej bramce nie jest to równoległe programowanie.
 5. Pełna równoległa współpraca wyłącznie przy OPEN Security Gate i po ostatecznej zgodzie właściciela.
 
-Obecnie dozwolona jest tylko zatwierdzona aktualizacja dokumentacji w PR #1; konfiguracja, kod, scalanie i publikacja wymagają kolejnych decyzji.
+Właściciel zezwolił Agentowi 1 na sekwencyjne przygotowanie uzgodnionych zabezpieczeń. Zakaz równoległego programowania i publikacji stabilnej wersji pozostaje. Zadania produktowe i istotne decyzje wykraczające poza zabezpieczenia wymagają osobnej zgody.

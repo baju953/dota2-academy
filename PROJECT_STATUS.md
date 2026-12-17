@@ -35,11 +35,11 @@ Statusy: PASS = dowód wykonania; PARTIAL = część dowodów lub dokumentacja; 
 | SG-02 | Ochrona main aktywna | PASS | GitHub API potwierdza protected=true, SHA bazowy bez zmian. Szczegóły osobno SG-04. |
 | SG-03 | Ochrona backup/* aktywna | PASS | GitHub API potwierdza protected=true dla istniejącej gałęzi backup/v0.5.6-2026-12-17, SHA bez zmian. Szczegóły osobno SG-04. |
 | SG-04 | Pełna weryfikacja reguł ochrony | PARTIAL | Szczegóły API zwracają 403; właściciel sprawdza reguły main i backup/* (PR, brak bypass/force push/usuwania, lock backup) i późniejsze obowiązkowe checks. |
-| SG-05 | Zatwierdzony regulamin | PARTIAL | Ustalenia zaakceptowane przez właściciela; aktualizacja PR #1 dozwolona; brak końcowej recenzji i osobnej zgody na scalenie. |
+| SG-05 | Zatwierdzony regulamin | PARTIAL | Ustalenia zaakceptowane przez właściciela; dalsza recenzja PR #1 odwołana przez właściciela; do potwierdzenia scalenie. |
 | SG-06 | Procedura odzyskiwania | PARTIAL | docs/RECOVERY.md przygotowany w PR #1; wymaga recenzji i zatwierdzenia. Praktyczny test osobno SG-08. |
 | SG-07 | Druga niezależna kopia i rozszerzony backup | PENDING | Potwierdzić drugi nośnik, manifesty, eksport Issues/PR/ustawień bez sekretów i politykę kopii przed/po wydaniu. |
 | SG-08 | Test odzyskiwania, historii i kompilacji | PENDING | Odtworzenie w nowym folderze z niezależnej kopii, porównanie refs/SHA, fsck, testy, kompilacja; log i rezultat. |
-| SG-09 | Rezerwacje zadań i plików | PARTIAL | Protokół w AGENTS.md; utworzyć rejestr, statusy Issues i potwierdzić działanie przez symulację. |
+| SG-09 | Rezerwacje zadań i plików | PARTIAL | Protokół w AGENTS.md; rejestr #2 utworzony, statusy i symulacja jeszcze do weryfikacji. |
 | SG-10 | Obowiązkowe testy PR | PENDING | Osobny CI bez publikacji, pozytywny i negatywny test, wymagane checks na main potwierdzone przez właściciela. |
 | SG-11 | Testy kodu zintegrowanego | PENDING | Test rzeczywistego połączonego SHA, sprawdzenie regresji i zatrzymania przy niepowodzeniu. |
 | SG-12 | Rozdzielenie kompilacji i publikacji | PENDING | CI, build RC, chroniona publikacja, ten sam SHA-256 artefaktu; dowód braku automatycznej publikacji z PR lub testów. |
@@ -51,13 +51,13 @@ Statusy: PASS = dowód wykonania; PARTIAL = część dowodów lub dokumentacja; 
 | SG-18 | Ostateczna zgoda właściciela | PENDING | Wszystkie SG-01–17 PASS, obaj agenci recenzują dowody, właściciel jawnie otwiera Gate. |
 
 ## Organizacja
-- Etap 0: konsultacje zakończone. Etap 1: dokumentacja w PR #1, oczekuje recenzji. Etapy 2–5 nieuruchomione.
-- Rejestr rezerwacji: jeszcze nie utworzony. Nie ma przydziału kompetencji ani aktywnych zatwierdzonych zadań programistycznych.
+- Etap 0: konsultacje zakończone. Etap 1: dokumentacja PR #1; właściciel zakończył dalsze konsultacje. Etap 2: rozpoczęcie przygotowań w #3. Etapy 3–5 nieuruchomione.
+- Rejestr rezerwacji: Issue #2. Nie ma przydziału kompetencji ani aktywnych zatwierdzonych zadań programistycznych.
 - Repo publiczne; bez zmian widoczności. Obecny updater wymaga dostępnych publicznie wydań.
 - Weryfikacja szczegółów ochrony przez API niedostępna (403). Nie przypisujemy integracji praw administracyjnych na podstawie ogólnej informacji o repo.
 - Dokumenty nie zmieniają kodu, ustawień ani workflow i nie oznaczają wdrożenia zabezpieczeń opisanych jako docelowe.
 
 ## Następne kroki
-1. Końcowa recenzja czterech dokumentów PR #1 przez drugiego agenta, następnie decyzja właściciela o scaleniu.
-2. Osobno zatwierdzany plan etapu 2, zaczynając od rozszerzenia backupu i testu odzyskiwania.
+1. Scalenie dokumentacji PR #1 po kontroli diff; właściciel polecił kontynuację bez kolejnej recenzji Agenta 2.
+2. Etap 2: sekwencyjne przygotowanie zabezpieczeń w #3, bez publikacji stabilnego wydania.
 3. Po spełnieniu właściwych kryteriów — symulacje i dalsze etapy. Weryfikacja rzeczywistych matchupów STRATZ pozostaje zadaniem produktowym do późniejszego zatwierdzenia.
