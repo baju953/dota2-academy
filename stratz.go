@@ -34,13 +34,13 @@ type statsClient struct {
 
 func newStatsClient() *statsClient {
 	s := &statsClient{cache: map[string]cachedStats{}, endpoint: stratzEndpoint, client: &http.Client{Timeout: 25 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	if d, e := os.UserConfigDir(); e == nil {
+	if d, e := appConfigDir(); e == nil {
 		s.path = filepath.Join(d, "Dota2Academy", "stratz-token")
 		if b, e := os.ReadFile(s.path); e == nil {
 			s.token = strings.TrimSpace(string(b))
 		}
 	}
-	if t := strings.TrimSpace(os.Getenv("STRATZ_TOKEN")); t != "" {
+	if t := strings.TrimSpace(os.Getenv("STRATZ_TOKEN")); !testMode() && t != "" {
 		s.token = t
 	}
 	return s

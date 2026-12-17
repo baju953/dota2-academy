@@ -32,7 +32,7 @@ type portraitCache struct {
 }
 
 func newPortraitCache() *portraitCache {
-	d, e := os.UserCacheDir()
+	d, e := appCacheDir()
 	if e != nil {
 		d = ""
 	}
