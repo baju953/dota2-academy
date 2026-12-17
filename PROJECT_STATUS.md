@@ -18,13 +18,46 @@ Windows x64, Go + osadzony HTML/CSS/JS, lokalny serwer HTTP. PL/EN/RU; nazwy Dot
 | Interactive Map | Schemat/prototyp, nie rzeczywista mapa. |
 | AI Coach | Placeholder. |
 
-## Zabezpieczenia
-- main i backup/v0.5.6-2026-12-17 zgłoszone jako protected przez GitHub API. Szczegóły reguł wymagają wglądu administratora.
+## Wydania
+- Latest Release: v0.5.6, SHA jak wyżej, EXE SHA-256 53856c2f0c4fe8c1612c2b3b9e4619c21914bfe4efe2722bc87ff52e58db502a.
+- Last Known Good: NIEUSTALONY. Właściciel wskaże wersję po testach, z opisem znanych ograniczeń. Nie utożsamiamy poprawnej kompilacji ze sprawnym buildem.
+- Development Build / Release Candidate / Recovery Build: brak zatwierdzonego aktywnego wydania tego typu.
 - Osiem wersji v0.4.0, v0.5.0–v0.5.6 zachowanych w Releases i tagach.
-- Użytkownik potwierdził lokalny backup 8 EXE z SHA-256, 8 ZIP kodu, mirror Git i pełny zweryfikowany bundle, zero błędów. To nie jest backup ustawień repo, lokalnego profilu, Issues ani PR. Kopia na drugim nośniku pozostaje do potwierdzenia.
-- v0.5.6 jest ostatnim wydaniem, nie certyfikowanym w pełni sprawnym buildem. Wyboru ostatniej sprawnej wersji dokonuje właściciel po testach.
+- RELEASE BLOCKED: publikacja nowych stabilnych wersji niedozwolona w fazie zabezpieczeń bez odrębnej zgody właściciela. Brak aktywnego Issue wydania; nie oznacza gotowości do publikacji.
 
-## Priorytety do uzgodnienia
-1. Weryfikacja rzeczywistych matchupów STRATZ v0.5.6.
-2. Bezpieczna organizacja współpracy dwóch agentów i testy przed scaleniem.
-3. Dalsze funkcje według decyzji właściciela. Żaden podział kompetencji nie został zatwierdzony.
+## Security Gate — CLOSED
+
+Statusy: PASS = dowód wykonania; PARTIAL = część dowodów lub dokumentacja; PENDING = brak realizacji/potwierdzenia. Wszystkie poniższe kryteria są obowiązkowe przed programowaniem równoległym. Nie istnieje automatyczny wynik procentowy ryzyka. Przy każdym przyszłym PASS zapisz odnośnik do dowodu, datę, SHA/wersję (jeśli dotyczy), zakres weryfikacji i osobę akceptującą. Rejestr nie może zawierać prywatnych danych. Zmiana kryteriów wymaga wspólnej recenzji i zgody właściciela.
+
+| ID | Kryterium | Status | Dowód / warunek zaliczenia |
+|---|---|---|---|
+| SG-01 | Kompletny lokalny backup | PASS | Raport użytkownika 2026-12-17: 8/8 EXE zweryfikowane SHA-256, 8/8 ZIP, mirror Git, fsck i pełny bundle zweryfikowane, 0 błędów. Dotyczy kopii na ten dzień. |
+| SG-02 | Ochrona main aktywna | PASS | GitHub API potwierdza protected=true, SHA bazowy bez zmian. Szczegóły osobno SG-04. |
+| SG-03 | Ochrona backup/* aktywna | PASS | GitHub API potwierdza protected=true dla istniejącej gałęzi backup/v0.5.6-2026-12-17, SHA bez zmian. Szczegóły osobno SG-04. |
+| SG-04 | Pełna weryfikacja reguł ochrony | PARTIAL | Szczegóły API zwracają 403; właściciel sprawdza reguły main i backup/* (PR, brak bypass/force push/usuwania, lock backup) i późniejsze obowiązkowe checks. |
+| SG-05 | Zatwierdzony regulamin | PARTIAL | Ustalenia zaakceptowane przez właściciela; aktualizacja PR #1 dozwolona; brak końcowej recenzji i osobnej zgody na scalenie. |
+| SG-06 | Procedura odzyskiwania | PARTIAL | docs/RECOVERY.md przygotowany w PR #1; wymaga recenzji i zatwierdzenia. Praktyczny test osobno SG-08. |
+| SG-07 | Druga niezależna kopia i rozszerzony backup | PENDING | Potwierdzić drugi nośnik, manifesty, eksport Issues/PR/ustawień bez sekretów i politykę kopii przed/po wydaniu. |
+| SG-08 | Test odzyskiwania, historii i kompilacji | PENDING | Odtworzenie w nowym folderze z niezależnej kopii, porównanie refs/SHA, fsck, testy, kompilacja; log i rezultat. |
+| SG-09 | Rezerwacje zadań i plików | PARTIAL | Protokół w AGENTS.md; utworzyć rejestr, statusy Issues i potwierdzić działanie przez symulację. |
+| SG-10 | Obowiązkowe testy PR | PENDING | Osobny CI bez publikacji, pozytywny i negatywny test, wymagane checks na main potwierdzone przez właściciela. |
+| SG-11 | Testy kodu zintegrowanego | PENDING | Test rzeczywistego połączonego SHA, sprawdzenie regresji i zatrzymania przy niepowodzeniu. |
+| SG-12 | Rozdzielenie kompilacji i publikacji | PENDING | CI, build RC, chroniona publikacja, ten sam SHA-256 artefaktu; dowód braku automatycznej publikacji z PR lub testów. |
+| SG-13 | Izolacja środowiska testowego | PENDING | Osobne EXE, konfiguracja/cache, lokalny HTTP, wyłączony stabilny updater; test braku wpływu na stabilny profil. |
+| SG-14 | Procedura RELEASE BLOCKED | PARTIAL | Protokół w AGENTS.md i docs/DEVELOPMENT.md; symulacja i techniczna kontrola publikacji do wykonania. |
+| SG-15 | Last Known Good | PENDING | Właściciel akceptuje konkretną wersję/SHA/EXE po testach; opis ograniczeń i punkt odzyskania. |
+| SG-16 | Minimalne uprawnienia | PENDING | Zweryfikować rzeczywiste możliwości obu integracji i ograniczenia publikacji/admin; udokumentować pozostałe ryzyko. |
+| SG-17 | Próbna współpraca | PENDING | Dokumentacyjne zadania i symulacje kolizji rezerwacji, konfliktów, utraty sesji, przekazania, zatrzymania integracji i wydania. |
+| SG-18 | Ostateczna zgoda właściciela | PENDING | Wszystkie SG-01–17 PASS, obaj agenci recenzują dowody, właściciel jawnie otwiera Gate. |
+
+## Organizacja
+- Etap 0: konsultacje zakończone. Etap 1: dokumentacja w PR #1, oczekuje recenzji. Etapy 2–5 nieuruchomione.
+- Rejestr rezerwacji: jeszcze nie utworzony. Nie ma przydziału kompetencji ani aktywnych zatwierdzonych zadań programistycznych.
+- Repo publiczne; bez zmian widoczności. Obecny updater wymaga dostępnych publicznie wydań.
+- Weryfikacja szczegółów ochrony przez API niedostępna (403). Nie przypisujemy integracji praw administracyjnych na podstawie ogólnej informacji o repo.
+- Dokumenty nie zmieniają kodu, ustawień ani workflow i nie oznaczają wdrożenia zabezpieczeń opisanych jako docelowe.
+
+## Następne kroki
+1. Końcowa recenzja czterech dokumentów PR #1 przez drugiego agenta, następnie decyzja właściciela o scaleniu.
+2. Osobno zatwierdzany plan etapu 2, zaczynając od rozszerzenia backupu i testu odzyskiwania.
+3. Po spełnieniu właściwych kryteriów — symulacje i dalsze etapy. Weryfikacja rzeczywistych matchupów STRATZ pozostaje zadaniem produktowym do późniejszego zatwierdzenia.
